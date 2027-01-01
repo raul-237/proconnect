@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stocks · ProConnect+</title>
+<link rel="stylesheet" href="products.css">
+</head>
+<body class="inventory">
+<header><nav><img src="src/assets/proconnect-plus.jpeg" alt="ProConnect+" width="104">
+<a href="/dashboard">Tableau de bord</a><a href="/products">Catalogue</a><strong>Stocks</strong><a href="/orders">Commandes</a><button id="refresh">Actualiser</button></nav></header>
+<main>
+<div class="row"><h1>Gestion des stocks</h1><button class="gold" id="new" disabled>＋ Nouveau mouvement</button></div>
+<div class="row tools">
+<input id="search" type="search" aria-label="Recherche" placeholder="Modèle, marque ou référence">
+<select id="site" aria-label="Localisation"></select>
+<label class="check">Stock élevé dès <input id="threshold" type="number" min="1" max="1000000" value="20"></label>
+</div>
+<div class="stats">
+<button data-view="all" aria-pressed="true">Unités en stock<b id="sum">—</b></button>
+<button data-view="empty">En rupture<b id="empty">—</b></button>
+<button data-view="high">Stock élevé<b id="high">—</b></button>
+</div>
+<p role="status" id="notice"></p>
+<div class="row tabs"><button id="list" aria-pressed="true">Inventaire</button><button id="log">Historique</button>
+<select hidden id="type" aria-label="Type de mouvement"><option value="">Tous les mouvements</option><option value="IN">Entrées</option><option value="OUT">Sorties</option><option value="ADJUST">Ajustements</option></select></div>
+<div class="table"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="none"></p><button id="more" hidden>Voir les mouvements précédents</button>
+</main>
+<dialog id="modal" aria-labelledby="title">
+<form id="movement">
+<div class="row"><h2 id="title">Mouvement de stock</h2><button type="button" id="cancel">Annuler</button></div>
+<fieldset>
+<label class="wide">Téléphone<select id="product" required></select></label>
+<label>Opération<select id="kind"><option value="IN">Entrée</option><option value="OUT">Sortie</option><option value="ADJUST">Ajustement</option></select></label>
+<label>Emplacement<select id="source"></select></label>
+<label class="wide" hidden id="place">Nouvelle localisation<input id="location" maxlength="180" placeholder="Ex. Douala, Bonapriso"></label>
+<label><span id="unit">Quantité</span><input id="amount" required type="number" min="1" max="1000000" value="1"></label>
+<output id="result"></output>
+<label class="wide">Motif<input required id="reason" maxlength="300" placeholder="Réception, inventaire, casse…"></label>
+</fieldset>
+<footer><span role="alert" id="error"></span><button class="gold" id="save">Enregistrer</button></footer>
+</form></dialog>
+<script src="stock.js"></script>
+</body></html>

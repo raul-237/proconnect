@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finances · ProConnect+</title>
+<link rel="stylesheet" href="products.css">
+</head>
+<body class="finance inventory">
+<header><nav><img src="src/assets/proconnect-plus.jpeg" alt="ProConnect+" width="104">
+<a href="/dashboard">Tableau de bord</a><a href="/products">Catalogue</a><a href="/sales">Ventes</a><a href="/barter">Troc</a>
+<button id="reload">Actualiser</button></nav></header>
+<main>
+<div class="row"><h1>Finances</h1>
+<div class="row"><button id="payment">Encaisser</button><button id="refund">Rembourser</button>
+<button class="gold" id="expense">＋ Dépense</button></div></div>
+<form class="row tools" id="dates">
+<label class="check">Du <input type="date" id="from"></label>
+<label class="check">au <input type="date" id="to"></label>
+<button>Appliquer</button><button type="button" id="month">Ce mois</button><button type="button" id="all">Tout</button>
+</form>
+<p role="status" id="notice"></p>
+<section id="metrics"></section>
+<div class="row cash" id="cash"></div>
+<details><summary>Comment lire ces indicateurs ?</summary>
+<p>Le chiffre d’affaires net correspond aux ventes confirmées, reprises comprises, moins les remboursements commerciaux. Les encaissements comprennent les règlements et les compléments de troc une seule fois.</p>
+<p>Le bénéfice estimé déduit du chiffre d’affaires net le coût des articles vendus et les dépenses saisies. Les coûts sont rattachés à la date de vente. Ne saisissez pas l’achat du stock une seconde fois comme dépense.</p>
+<p>La trésorerie part de zéro au premier mouvement enregistré. Le solde de clôture additionne le solde d’ouverture et les encaissements, puis retranche les dépenses et les remboursements. Dates de Douala incluses.</p></details>
+<div class="row tabs">
+<button id="journal">Mouvements</button><button id="charges">Dépenses</button><button id="invoices">Ventes et coûts</button>
+<select id="filter" aria-label="Filtrer le tableau"></select></div>
+<div id="breakdown"></div>
+<div class="table"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="none"></p>
+</main>
+<dialog id="editor" aria-labelledby="title">
+<form id="entry">
+<div class="row"><h2 id="title"></h2><button type="button" id="cancel">Annuler</button></div>
+<label id="targetLabel"><span id="targetName"></span><select id="target" required></select></label>
+<label id="dateLabel">Date de dépense<input type="date" id="date" required></label>
+<label id="methodLabel">Moyen de paiement<select id="method" required></select></label>
+<label><span id="amountName">Montant (FCFA)</span><input id="amount" required type="number" step="1"></label>
+<label id="noteLabel"><span id="noteName"></span><textarea id="note" rows="2" maxlength="400"></textarea></label>
+<p id="hint"></p>
+<footer><span role="alert" id="error"></span><button class="gold" id="save">Enregistrer</button></footer>
+</form></dialog>
+<script src="finance.js"></script>
+</body></html>

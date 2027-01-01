@@ -1,0 +1,63 @@
+const assert = require('node:assert/strict');
+const db = require('../src/config/database');
+const {randomUUID} = require('node:crypto');
+
+module.exports = async function testBarter(page,client,list) {
+  const headers = {'X-Proconnect':'barter'};
+  const source = (await list())[0].stocks.find(s=>s.location==='Yaoundé');
+  const buyer = await db.customer.findFirst({where:{name:'Client fictif'}});
+  const initial = await db.stockMovement.count();
+  const before = await db.payment.count();
+  assert.equal((await client.request.get('/api/barter')).status(),403);
+  if(page.viewportSize().width<=850) await page.getByRole("button",{name:"Menu",exact:true}).click();
+  await page.locator('.sidebar a[href="/barter"]').click();
+  await page.click('#new');
+  await page.selectOption('#customer',String(buyer.id));
+  await page.selectOption('#category','Autres biens');
+  await page.fill('#goods','Tablette test');
+  await page.selectOption('#condition','USED');
+  await page.fill('#received','100000');
+  await page.selectOption('#stock',String(source.id));
+  await page.fill('#given','180000');
+  await page.selectOption('#method','Espèces');
+  assert.equal((await page.innerText('#difference')).replace(/\s/g,''),'80000FCFA');
+  await page.click('#save');
+  await page.waitForSelector('#detail[open]');
+  const trade = await db.barterTransaction.findFirst();
+  assert.equal(trade.status,'PENDING');
+  assert.equal(await db.stockMovement.count(),initial);
+  assert.equal(await db.payment.count(),before);
+  const decision = {status:'ACCEPTED',inspected:true,accepted:true,paid:true};
+  const patch = (id,data,ctx=page) => ctx.request.patch('/api/barter/'+id,{headers,data});
+  assert.equal((await patch(trade.id,decision,client)).status(),403);
+  assert.equal((await patch(trade.id,{...decision,inspected:false})).status(),400);
+  assert.equal((await patch(trade.id,{...decision,paid:false})).status(),400);
+  for (const key of ['inspected','accepted','paid']) await page.check('#'+key);
+  await page.click('#approve');
+  await page.waitForSelector('text=Bien intégré au stock',{timeout:6000});
+  const result = await db.barterTransaction.findUnique({where:{id:trade.id},include:{received_product:{include:{stocks:true}}}});
+  assert.equal(result.status,'ACCEPTED');
+  assert.equal(result.received_product.stocks[0].quantity,1);
+  assert.equal(result.received_product.published,false);
+  assert.equal(await db.stockMovement.count(),initial+2);
+  const payment = await db.payment.findFirst({where:{sale_id:trade.sale_id},include:{financial_transactions:true}});
+  assert.equal(payment.financial_transactions.amount.toString(),'80000');
+  assert.equal(payment.method,'Espèces');
+  assert.equal((await patch(trade.id,decision)).status(),409);
+  const propose = (received_value) => page.request.post('/api/barter',{headers,data:{
+    request_id:randomUUID(),stock_id:source.id,customer_id:buyer.id,received_category:'Téléphones',
+    received_goods:'Téléphone test',received_value,received_condition:'USED',location:'Douala',
+    given_condition:'NEW',given_value:180000,date:new Date().toISOString()}});
+  assert.equal((await propose(181000)).status(),400);
+  const other = await (await propose(180000)).json();
+  assert.equal((await patch(other.id,{status:'REJECTED'})).status(),200);
+  assert.equal(await db.stockMovement.count(),initial+2);
+  const equal = await (await propose(180000)).json();
+  assert.equal((await patch(equal.id,{...decision,paid:false})).status(),200);
+  assert.equal(await db.payment.count(),before+1);
+  assert.equal((await db.stock.findUnique({where:{id:source.id}})).quantity,source.quantity-2);
+  await page.goto('/products');
+  await page.waitForSelector('text=Téléphone test');
+  assert(await page.evaluate(()=> document.documentElement.scrollWidth <= innerWidth));
+  console.log('Barter OK');
+};

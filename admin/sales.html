@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes · ProConnect+</title>
+<link rel="stylesheet" href="products.css">
+</head>
+<body class="orders sales">
+<header><nav><img src="src/assets/proconnect-plus.jpeg" alt="ProConnect+" width="104">
+<a href="/dashboard">Tableau de bord</a><a href="/products">Catalogue</a><a href="/finance">Finances</a><a href="/barter">Troc</a><a href="/orders">Commandes</a><a href="/stock">Stocks</a>
+<button id="reload">Actualiser</button></nav></header>
+<main>
+<div class="row"><h1>Ventes</h1><button class="gold" id="new" disabled>＋ Nouvelle vente</button></div>
+<div class="row tools"><input type="search" id="search" aria-label="Recherche" placeholder="Client, téléphone vendu ou référence">
+<label class="check">Du <input type="date" id="from"></label><label class="check">au <input type="date" id="to"></label></div>
+<p id="notice" role="status"></p>
+<section id="orders"></section>
+</main>
+<dialog id="editor" aria-labelledby="title">
+<form id="saleForm" autocomplete="off">
+<div class="row"><h2 id="title">Nouvelle vente</h2><button type="button" data-close>Annuler</button></div>
+<label>Date et heure de vente<input id="date" type="datetime-local" required></label>
+<label>Origine<select id="order"></select></label>
+<label>Client<select id="customer" required></select></label>
+<div id="newCustomer" hidden>
+<label>Nom complet<input id="name" maxlength="100"></label>
+<label>Téléphone (facultatif)<input id="phone" type="tel" maxlength="25"></label>
+</div>
+<div id="identity" hidden>
+<label class="check"><input type="checkbox" id="collect"> Enregistrer une CNI pour cette vente</label>
+<div id="fields" hidden>
+<p id="policy"></p>
+<label>Numéro de CNI<input type="password" id="cni" autocomplete="off" minlength="4" maxlength="40" spellcheck="false"></label>
+</div></div>
+<h3>Articles vendus</h3>
+<div id="lines"></div>
+<button type="button" id="add">＋ Ajouter un article</button>
+<p>Indiquez le prix unitaire réellement convenu. La confirmation débite le stock.</p>
+<p class="price" id="total"></p>
+<div id="direct">
+<label class="check"><input type="checkbox" id="trade"> Reprendre un bien en échange</label>
+<fieldset id="exchange" hidden disabled>
+<legend>Bien remis par le client</legend>
+<label>Désignation<input id="goods" required maxlength="100"></label>
+<label>Catégorie<select id="category"><option>Téléphones</option><option>Autres biens</option></select></label>
+<label>État<select id="condition"><option value="USED">Occasion</option><option value="NEW">Neuf</option><option value="REFURBISHED">Reconditionné</option></select></label>
+<label>Valeur de reprise (FCFA)<input type="number" min="1" required id="valuation"></label>
+<label>Lieu de stockage<input required id="site" maxlength="100"></label>
+<label class="check"><input type="checkbox" required id="accepted"> J’ai contrôlé l’état et accepté la reprise.</label>
+</fieldset>
+<p id="remainder" aria-live="polite" class="price"></p>
+<label id="payLabel">Paiement reçu<select id="payMethod"><option value="">Non encaissé</option><option>Espèces</option><option>Orange Money</option><option>MTN MoMo</option><option>Carte</option><option>Virement</option></select></label>
+</div>
+<footer><span role="alert" id="error"></span><button class="gold" id="save">Confirmer la vente</button></footer>
+</form></dialog>
+<dialog id="detail" aria-labelledby="ref">
+<div class="row"><h2 id="ref"></h2><button data-close>Fermer</button></div>
+<div id="summary"></div>
+<form id="access" hidden autocomplete="off">
+<h3>Consultation de la CNI</h3>
+<p>Accès journalisé. Le numéro sera masqué après 20 secondes.</p>
+<label>Motif<select id="purpose" required><option value="">Choisir un motif</option><option value="VERIFICATION">Vérification d’identité</option><option value="LITIGE">Traitement d’un litige</option><option value="CORRECTION">Contrôle d’une erreur</option></select></label>
+<label>Votre mot de passe<input type="password" id="password" required autocomplete="off"></label>
+<button id="reveal">Consulter la CNI</button>
+</form>
+<div id="secret" hidden><output id="number"></output> <button id="hide">Masquer</button></div>
+<p role="alert" id="problem"></p>
+</dialog>
+<script src="sales.js"></script>
+</body></html>

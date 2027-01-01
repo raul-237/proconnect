@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_DB: proconnect
+      POSTGRES_USER: proconnect
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Mot de passe requis}
+    volumes:
+      - database:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proconnect -d proconnect"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  boutique:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://proconnect:${POSTGRES_PASSWORD}@postgres:5432/proconnect
+      JWT_SECRET: ${JWT_SECRET:?Secret requis}
+      APP_URL: https://${DOMAIN:?Domaine requis}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CNI_KEY: ${CNI_KEY:-}
+      CNI_RETENTION_DAYS: ${CNI_RETENTION_DAYS:-}
+    volumes:
+      - products:/app/backend/.local/products
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/health/db').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  https:
+    image: caddy:2-alpine
+    command: ["caddy","reverse-proxy","--from","${DOMAIN}","--to","boutique:5000"]
+    depends_on:
+      boutique:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+    restart: unless-stopped
+volumes:
+  database:
+  products:
+  certificates:

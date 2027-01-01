@@ -1,0 +1,17 @@
+{
+  "name": "proconnect-plus-sales-admin",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "gsap": "^3.15.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.5"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node dev.mjs",
+    "preview": "PORT=5173 npm --prefix ../backend start"
+  }
+}

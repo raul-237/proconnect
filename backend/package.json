@@ -1,0 +1,31 @@
+{
+  "name": "proconnect-plus-sales-backend",
+  "version": "0.1.0",
+  "private": true,
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "playwright-core": "^1.66.1",
+    "prisma": "^6.19.0",
+    "supertest": "^7.3.2"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "nodemailer": "^11.1.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:local": "bash local-db.sh",
+    "db:migrate": "prisma migrate deploy",
+    "prestart": "node prepare.js",
+    "predev": "node prepare.js",
+    "admin": "node admin-role.js",
+    "identity": "node identity-access.js",
+    "test:integration": "bash tests/integration.sh",
+    "test": "jest --runInBand tests/unit.test.cjs",
+    "test:qa": "bash tests/integration.sh --qa"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

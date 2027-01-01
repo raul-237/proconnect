@@ -1,0 +1,61 @@
+const assert = require('node:assert/strict');
+const db = require('../src/config/database');
+const { randomUUID } = require('node:crypto');
+
+module.exports = async function testSales(page,client,list) {
+  const headers = {'X-Proconnect':'sales'};
+  const cni = 'TEST-000-FAUX';
+  const password = 'Temporary 123456';
+  const admin = await db.user.findUnique({where:{email:'admin@example.org'}});
+  const item = (await list())[0];
+  const stock = item.stocks.find(s=>s.location==='Yaoundé');
+  assert.equal((await client.request.get('/api/sales')).status(),403);
+  await page.goto('/sales');
+  await page.click('#new');
+  await page.selectOption('#customer','new');
+  await page.fill('#name','Client fictif');
+  await page.check('#collect');
+  await page.fill('#cni',cni);
+  await page.selectOption('#lines select',String(stock.id));
+  await page.fill('#lines .amount','265000');
+  await page.fill('#lines .qty','2');
+  await page.click('#save');
+  await page.waitForSelector('#detail[open]');
+  assert(await page.isHidden('#access'));
+  const sale = await db.sale.findFirst({where:{order_id:null},include:{sale_items:true,identity_record:true}});
+  assert.equal(sale.sale_items[0].unit_price.toString(),'265000');
+  assert.equal((await db.stock.findUnique({where:{id:stock.id}})).quantity,stock.quantity-2);
+  assert(!Buffer.from(sale.identity_record.ciphertext).includes(cni));
+  const url = '/api/sales/'+sale.id+'/identity';
+  const reveal = (context,pass=password) => context.request.post(url,{headers,data:{purpose:'VERIFICATION',password:pass}});
+  assert.equal((await reveal(client)).status(),403);
+  assert.equal((await reveal(page)).status(),403);
+  await db.user.update({where:{id:admin.id},data:{can_read_identity:true}});
+  assert.equal((await reveal(page,'wrong')).status(),403);
+  assert(!(await (await page.request.get('/api/sales')).text()).includes(cni));
+  await page.reload();
+  await page.setViewportSize({width:375,height:820});
+  await page.locator('#orders article').filter({hasText:sale.reference.slice(0,12)}).locator('button').click();
+  await page.selectOption('#purpose','VERIFICATION');
+  await page.fill('#password',password);
+  await page.click('#reveal');
+  await page.waitForSelector('#number:visible');
+  assert.equal(await page.innerText('#number'),cni);
+  await page.click('#hide');
+  assert.equal(await page.innerText('#number'),'');
+  assert.equal(await db.identityAudit.count({where:{action:'READ'}}),1);
+  await page.click('#detail [data-close]');
+  const order = await db.order.findFirst({where:{status:'LIVREE'}});
+  // Delivery already posted the sale and stock movement.
+  assert.equal(await db.sale.count({where:{order_id:order.id}}),1);
+  const invalid = await page.request.post('/api/sales',{headers,data:{request_id:randomUUID(),customer:{name:'Rollback'},
+    sold_at:new Date().toISOString(),items:[{stock_id:stock.id,quantity:100000,unit_price:100}]}});
+  assert.equal(invalid.status(),409);
+  assert.equal(await db.customer.count({where:{name:'Rollback'}}),0);
+  await db.identityRecord.update({where:{id:sale.identity_record.id},data:{
+    created_at:new Date(Date.now()-86400000),expires_at:new Date(Date.now()-10000)}});
+  assert.equal((await reveal(page)).status(),403);
+  assert.equal((await require('../src/services/identity').purge()).count,1);
+  await page.goto('/products');
+  console.log('Sales and CNI OK');
+};
