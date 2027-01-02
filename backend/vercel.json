@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "rewrites": [
+    { "source": "/health", "destination": "/api/index" },
+    { "source": "/health/db", "destination": "/api/index" },
+    { "source": "/api/:path*", "destination": "/api/index" }
+  ]
+}

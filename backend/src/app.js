@@ -2,6 +2,12 @@ const auth = require("./services/auth");
 const page = require("node:path").resolve(__dirname, "../../admin/dist/index.html");
 const database = require('./config/database');
 
+function logFailure(label, error) {
+  // Ne journaliser ni les données de la requête ni la chaîne de connexion.
+  const frames = error.stack?.split('\n').filter(line => /^ +at /.test(line)).slice(0, 4);
+  console.error(label, error.errorCode || error.code || error.name, frames);
+}
+
 function json(response, status, body) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(body));
@@ -41,7 +47,7 @@ module.exports = async function app(request, response) {
     try {
       return await auth(request, response, path.slice(10), json);
     } catch (error) {
-      console.error('Erreur authentification', error.code || error.name);
+      logFailure('Erreur authentification', error);
       return json(response, 503, { message: 'Service indisponible. Réessayez plus tard.' });
     }
   }
@@ -54,12 +60,12 @@ module.exports = async function app(request, response) {
       return json(response, 200, { status: 'ok' });
     } catch (error) {
       const code = error.errorCode || error.code || error.name;
-      console.error('Connexion PostgreSQL impossible', code);
+      logFailure('Connexion PostgreSQL impossible', error);
       const reason = {
         P1000: 'credentials', P1001: 'unreachable', P1002: 'timeout',
         P1003: 'database_missing', P1010: 'access_denied', P1011: 'tls',
         P1013: 'invalid_url', P2024: 'pool_timeout'
-      }[code] || 'database_error';
+      }[code] || (typeof database.$queryRaw !== 'function' ? 'client_unavailable' : 'database_error');
       return json(response, 503, { status: 'unavailable', reason });
     }
   }
