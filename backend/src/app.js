@@ -66,7 +66,7 @@ module.exports = async function app(request, response) {
         P1003: 'database_missing', P1010: 'access_denied', P1011: 'tls',
         P1013: 'invalid_url', P2024: 'pool_timeout'
       }[code] || (typeof database.$queryRaw !== 'function' ? 'client_unavailable' : 'database_error');
-      return json(response, 503, { status: 'unavailable', reason });
+      return json(response, 503, { status: 'unavailable', reason, initialization: require('./config/initialization.json').status });
     }
   }
   json(response, 404, { error: 'Route introuvable' });
