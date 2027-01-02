@@ -6,7 +6,6 @@ module.exports = async function handler(req, res) {
       app = require('../src/app');
     } catch (error) {
       const reason = error.message.startsWith('DATABASE_URL') ? 'database_url_invalid'
-        : error.message.includes('JWT_SECRET') ? 'jwt_config_invalid'
         : error.message.includes('Prisma') || error.message.includes('prisma') ? 'prisma_init'
         : error.code === 'MODULE_NOT_FOUND' ? 'missing_module' : 'startup_error';
       console.error('Démarrage', reason, error.code || error.name, error.stack?.split('\n').filter(s => /^ +at /.test(s)).slice(0, 4));
