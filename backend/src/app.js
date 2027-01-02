@@ -52,8 +52,15 @@ module.exports = async function app(request, response) {
     try {
       await database.$queryRaw`SELECT 1`;
       return json(response, 200, { status: 'ok' });
-    } catch {
-      return json(response, 503, { status: 'unavailable' });
+    } catch (error) {
+      const code = error.errorCode || error.code || error.name;
+      console.error('Connexion PostgreSQL impossible', code);
+      const reason = {
+        P1000: 'credentials', P1001: 'unreachable', P1002: 'timeout',
+        P1003: 'database_missing', P1010: 'access_denied', P1011: 'tls',
+        P1013: 'invalid_url', P2024: 'pool_timeout'
+      }[code] || 'database_error';
+      return json(response, 503, { status: 'unavailable', reason });
     }
   }
   json(response, 404, { error: 'Route introuvable' });
