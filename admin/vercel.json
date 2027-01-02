@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://backend-ruby-gamma-87.vercel.app/api/:path*"
+    }
+  ]
+}

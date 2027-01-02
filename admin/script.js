@@ -470,8 +470,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const response = await fetch('/api/auth/' + action, body ? {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     } : {});
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.message);
+    const result = await response.json().catch(() => null);
+    if (!result || typeof result !== 'object') {
+      throw new Error('Le service de connexion ne répond pas correctement (HTTP ' + response.status + '). Réessayez plus tard.');
+    }
+    if (!response.ok) throw new Error(result.message || 'Service de connexion indisponible.');
     return result;
   }
 
