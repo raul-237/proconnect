@@ -5,6 +5,15 @@ const { PrismaClient } = require('@prisma/client');
 async function inspect(url) {
   const db = new PrismaClient({ datasourceUrl: url });
   try {
+    const [history] = await db.$queryRaw`SELECT to_regclass('_prisma_migrations') IS NOT NULL AS present`;
+    if (history.present) {
+      const [failure] = await db.$queryRaw`SELECT logs FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL LIMIT 1`;
+      if (failure) {
+        const logs = failure.logs || '';
+        const kind = ['language','schema','function','trigger','role','table','sequence','database','revoke','permission denied','not allowed'].find(v => logs.toLowerCase().includes(v));
+        return { failed: 'migration_' + (kind || 'unknown') + '_' + (logs.match(/(?:line|Position:)\s*(\d+)/i)?.[1] || '0') };
+      }
+    }
     const [row] = await db.$queryRaw`
       SELECT to_regclass('users') IS NOT NULL AS ready,
         EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON c.relnamespace = n.oid
@@ -22,10 +31,11 @@ async function initialize() {
   const url = new URL(process.env.DATABASE_URL);
   const current = await inspect(url.href);
   if (current.ready || current.partial) return 'existing_schema';
-  if (current.occupied) {
+  if (current.occupied || current.failed) {
     // Isoler la boutique des tables déjà présentes chez l’hébergeur.
     url.searchParams.set('schema', 'proconnect');
     const isolated = await inspect(url.href);
+    if (isolated.failed) return isolated.failed;
     if (isolated.ready) return 'isolated';
     if (isolated.occupied) return 'occupied';
   }
