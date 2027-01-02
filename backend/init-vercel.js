@@ -7,11 +7,12 @@ async function inspect(url) {
   try {
     const [history] = await db.$queryRaw`SELECT to_regclass('_prisma_migrations') IS NOT NULL AS present`;
     if (history.present) {
-      const [failure] = await db.$queryRaw`SELECT logs FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL LIMIT 1`;
+      const [failure] = await db.$queryRaw`SELECT migration_name, logs FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL LIMIT 1`;
       if (failure) {
         const logs = failure.logs || '';
-        const kind = ['language','schema','function','trigger','role','table','sequence','database','revoke','permission denied','not allowed'].find(v => logs.toLowerCase().includes(v));
-        return { failed: 'migration_' + (kind || 'unknown') + '_' + (logs.match(/(?:line|Position:)\s*(\d+)/i)?.[1] || '0') };
+        const message = logs.split('Database error:').pop().split('DbError')[0].toLowerCase();
+        const terms = message.match(/\b(?:permission|denied|schema|trigger|public|proconnect|create|function|language|plpgsql|role|owner|table|sequence|database|revoke|not|allowed|policy|restricted|disabled|extension|identity_records|superuser|grant|privileges|user|must|be|for|to|access|cannot|execute|unsafe|query|command|alter|default|system|security|requires|set|transaction|read|only|operation|supported|violation|sql|routine|view|event|service|statement|config|parameter|lock|timeout)\b/g);
+        return { failed: 'migration_' + (failure.migration_name.match(/^\d+/)?.[0] || '') + '_' + (terms || []).slice(0,16).join('_') };
       }
     }
     const [row] = await db.$queryRaw`
