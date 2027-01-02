@@ -56,13 +56,13 @@ module.exports = async function app(request, response) {
   }
   if (request.method === 'GET' && path === '/health/db') {
     try {
-      await database.$queryRaw`SELECT 1`;
+      await database.$queryRaw`SELECT session_hash, session_until, password_hash FROM "users" LIMIT 0`;
       return json(response, 200, { status: 'ok' });
     } catch (error) {
-      const code = error.errorCode || error.code || error.name;
+      const code = error.meta?.code || error.errorCode || error.code || error.name;
       logFailure('Connexion PostgreSQL impossible', error);
       const reason = {
-        P1000: 'credentials', P1001: 'unreachable', P1002: 'timeout',
+        "42P01": "schema_missing", "42703": "schema_incomplete", P1000: 'credentials', P1001: 'unreachable', P1002: 'timeout',
         P1003: 'database_missing', P1010: 'access_denied', P1011: 'tls',
         P1013: 'invalid_url', P2024: 'pool_timeout'
       }[code] || (typeof database.$queryRaw !== 'function' ? 'client_unavailable' : 'database_error');
