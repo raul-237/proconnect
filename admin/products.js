@@ -197,6 +197,7 @@ $('exit').onclick = async () => {
 };
 request('/api/auth/session').then(({ user }) => {
   if (!user) return location.replace('/');
+  window.offerProConnect?.();
   $('account').textContent = user.name;
   return load();
 }).catch(error => { $('status').textContent = error.message; });

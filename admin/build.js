@@ -1,4 +1,5 @@
 process.chdir(__dirname);
+require('node:fs').cpSync('public', 'dist', { recursive: true });
 // Export autonome pour ouvrir l'interface sans serveur ni CDN.
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const read = (path) => readFileSync(path, 'utf8');

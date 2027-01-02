@@ -16,6 +16,13 @@ function json(response, status, body) {
 module.exports = async function app(request, response) {
   const path = request.url.split('?')[0];
   const origin = request.headers.origin;
+  if (request.method === 'GET' && ['/app.webmanifest', '/pc-192.png', '/pc-512.png', '/install.js'].includes(path)) {
+    const type = path.endsWith('.png') ? 'image/png' : path.endsWith('.js') ? 'text/javascript' : 'application/manifest+json';
+    response.setHeader('Content-Type', type);
+    require('node:fs').createReadStream(require('node:path').join(require('node:path').dirname(page), path))
+      .on('error', () => json(response, 404, { error: 'Fichier indisponible' })).pipe(response);
+    return;
+  }
   if (process.env.NODE_ENV === 'development' && /^http:\/\/(localhost|127\.0\.0\.1):8081$/.test(origin || '') &&
       /^\/api\/(shop|auth|orders)(\/|$)/.test(path)) {
     response.setHeader('Access-Control-Allow-Origin',origin);

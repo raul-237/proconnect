@@ -163,7 +163,10 @@ function App() {
         if (response.status === 401) return location.replace('/');
         const body = await response.json();
         if (!response.ok) throw Error(body.message);
-        if (!controller.signal.aborted) setData(body);
+        if (!controller.signal.aborted) {
+          setData(body);
+          window.offerProConnect?.();
+        }
       } catch (e) {
         if (controller.signal.reason !== 'dispose')
           setError(controller.signal.aborted ? 'Délai dépassé.' : e.message);

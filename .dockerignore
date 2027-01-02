@@ -20,3 +20,6 @@
 **/.env*
 **/.local
 **/node_modules
+
+!admin/public/
+!admin/public/**
