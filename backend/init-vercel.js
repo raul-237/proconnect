@@ -1,27 +1,41 @@
 const { spawnSync } = require('node:child_process');
 const { writeFileSync } = require('node:fs');
+const { PrismaClient } = require('@prisma/client');
 
-async function initialize() {
-  if (process.env.VERCEL_ENV !== 'production') return 'skipped';
-  const db = require('./src/config/database');
+async function inspect(url) {
+  const db = new PrismaClient({ datasourceUrl: url });
   try {
-    const [schema] = await db.$queryRaw`
-      SELECT current_schema() IS NOT NULL AND NOT EXISTS (
-        SELECT 1 FROM pg_class c JOIN pg_namespace n ON c.relnamespace = n.oid
-        WHERE n.nspname = current_schema() AND c.relkind IN ('r','p','v','m','f','S')
-      ) AS vacant`;
-    if (!schema.vacant) return 'existing_schema';
+    const [row] = await db.$queryRaw`
+      SELECT to_regclass('users') IS NOT NULL AS ready,
+        EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON c.relnamespace = n.oid
+          WHERE n.nspname = current_schema() AND c.relname IN ('orders','products','stocks','sales','customers')) AS partial,
+        EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON c.relnamespace = n.oid
+          WHERE n.nspname = current_schema() AND c.relkind IN ('r','p','v','m','f','S')) AS occupied`;
+    return row;
   } finally {
     await db.$disconnect();
   }
-  const result = spawnSync(process.execPath, [__dirname + '/node_modules/prisma/build/index.js', 'migrate', 'deploy'],
-    { encoding: 'utf8', timeout: 90000 });
-  if (result.status === 0) return 'initialized';
-  const output = result.stdout + result.stderr;
-  return output.match(/\bP\d{4}\b/)?.[0] || 'migration_failed';
 }
 
-// Ne publier aucun détail de connexion dans le diagnostic de disponibilité.
+async function initialize() {
+  if (process.env.VERCEL_ENV !== 'production') return 'skipped';
+  const url = new URL(process.env.DATABASE_URL);
+  const current = await inspect(url.href);
+  if (current.ready || current.partial) return 'existing_schema';
+  if (current.occupied) {
+    // Isoler la boutique des tables déjà présentes chez l’hébergeur.
+    url.searchParams.set('schema', 'proconnect');
+    const isolated = await inspect(url.href);
+    if (isolated.ready) return 'isolated';
+    if (isolated.occupied) return 'occupied';
+  }
+  const result = spawnSync(process.execPath, [__dirname + '/node_modules/prisma/build/index.js', 'migrate', 'deploy'],
+    { env: { ...process.env, DATABASE_URL: url.href }, encoding: 'utf8', timeout: 90000 });
+  if (result.status === 0) return current.occupied ? 'isolated' : 'initialized';
+  const output = result.stdout + result.stderr;
+  return [output.match(/\bP\d{4}\b/)?.[0] || 'migration_failed', output.match(/Database error code: ([A-Z0-9]{5})/)?.[1]].filter(Boolean).join('_');
+}
+
 initialize().catch(error => {
   const code = error.errorCode || error.code;
   return /^P\d{4}$/.test(code) ? code : 'initialization_failed';
